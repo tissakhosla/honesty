@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Honesty Metronome</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-family: sans-serif;
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: 16px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    label,
+    input,
+    button {
+      font-size: 16px;
+    }
+
+    input {
+      width: 80px;
+    }
+
+    h1 {
+      text-align: center;
+      width: 100%;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .control {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    label {
+      min-width: 0;
+    }
+
+    .unit {
+      margin-left: auto;
+      padding: 2px 4px;
+      border: 1px solid #ddd;
+      background: #f5f5f5;
+      font-family: monospace;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .buttons button {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+      padding-left: 4px;
+      padding-right: 4px;
+    }
+
+    .buttons button.active {
+      background: #ddd;
+    }
+
+    button {
+      padding: 6px 12px;
+    }
+
+    .wave {
+      display: block;
+      width: 100%;
+      max-width: 36px;
+      height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Honesty Metronome II</h1>
+
+  <div class="controls">
+    <div class="control">
+      <div class="buttons">
+        <button class="active" type="button" data-type="sine" aria-label="Sine">
+          <svg class="wave" viewBox="0 0 36 18">
+            <path d="M1 9 C5 1, 10 1, 14 9 S23 17, 27 9 S32 1, 35 9" fill="none" stroke="currentColor" stroke-width="2"></path>
+          </svg>
+        </button>
+        <button type="button" data-type="square" aria-label="Square">
+          <svg class="wave" viewBox="0 0 36 18">
+            <path d="M1 14 H8 V4 H18 V14 H28 V4 H35" fill="none" stroke="currentColor" stroke-width="2"></path>
+          </svg>
+        </button>
+        <button type="button" data-type="sawtooth" aria-label="Sawtooth">
+          <svg class="wave" viewBox="0 0 36 18">
+            <path d="M1 15 L12 3 V15 L24 3 V15 L35 3" fill="none" stroke="currentColor" stroke-width="2"></path>
+          </svg>
+        </button>
+        <button type="button" data-type="triangle" aria-label="Triangle">
+          <svg class="wave" viewBox="0 0 36 18">
+            <path d="M1 14 L9 4 L18 14 L27 4 L35 14" fill="none" stroke="currentColor" stroke-width="2"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="control">
+      <label for="tempo">Tempo</label>
+      <span class="unit">bpm</span>
+      <input id="tempo" type="number" value="120" min="1">
+    </div>
+
+    <div class="control">
+      <label for="chance">Skip chance</label>
+      <span class="unit">%</span>
+      <input id="chance" type="number" value="50" min="0" max="100">
+    </div>
+
+    <div class="control">
+      <label for="length">Click length</label>
+      <span class="unit">ms</span>
+      <input id="length" type="number" value="33" min="1">
+    </div>
+
+    <div class="control">
+      <label for="pitch">Pitch</label>
+      <span class="unit">Hz</span>
+      <input id="pitch" type="number" value="523.25" min="1" step="0.01">
+    </div>
+
+    <div class="control">
+      <label for="volume">Volume</label>
+      <span class="unit">%</span>
+      <input id="volume" type="number" value="50" min="0" max="100">
+    </div>
+  </div>
+
+  <button id="toggle">Start</button>
+
+  <script>
+    const tempoInput = document.getElementById('tempo');
+    const chanceInput = document.getElementById('chance');
+    const lengthInput = document.getElementById('length');
+    const pitchInput = document.getElementById('pitch');
+    const volumeInput = document.getElementById('volume');
+    const toggleButton = document.getElementById('toggle');
+    const oscillatorButtons = document.querySelectorAll('[data-type]');
+
+    let audioContext;
+    let timer;
+    let running = false;
+    let nextClickTime = 0;
+    let oscillatorType = 'sine';
+
+    function click(time) {
+      if (Math.random() < Number(chanceInput.value || 50) / 100) {
+        return;
+      }
+
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const clickLength = Number(lengthInput.value || 10) / 1000;
+
+      oscillator.type = oscillatorType;
+      oscillator.frequency.value = Number(pitchInput.value || 900);
+      gain.gain.value = Number(volumeInput.value || 50) / 100;
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+
+      oscillator.start(time);
+      oscillator.stop(time + clickLength);
+    }
+
+    function scheduler() {
+      const secondsPerBeat = 60 / Number(tempoInput.value || 120);
+
+      while (nextClickTime < audioContext.currentTime + 0.1) {
+        click(nextClickTime);
+        nextClickTime = nextClickTime + secondsPerBeat;
+      }
+    }
+
+    function start() {
+      audioContext = audioContext || new AudioContext();
+      nextClickTime = audioContext.currentTime;
+      running = true;
+      toggleButton.textContent = 'Stop';
+
+      scheduler();
+      timer = setInterval(scheduler, 25);
+    }
+
+    function stop() {
+      running = false;
+      toggleButton.textContent = 'Start';
+      clearInterval(timer);
+    }
+
+    toggleButton.addEventListener('click', function () {
+      if (running) {
+        stop();
+      } else {
+        start();
+      }
+    });
+
+    tempoInput.addEventListener('change', function () {
+      if (running) {
+        stop();
+        start();
+      }
+    });
+
+    oscillatorButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        oscillatorType = button.dataset.type;
+
+        oscillatorButtons.forEach(function (otherButton) {
+          otherButton.classList.remove('active');
+        });
+
+        button.classList.add('active');
+      });
+    });
+
+  </script>
+</body>
+</html>
