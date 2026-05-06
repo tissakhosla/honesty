@@ -68,6 +68,18 @@
       width: 100%;
     }
 
+    .preset-buttons button {
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+
+    .icon {
+      display: block;
+      width: 100%;
+      max-width: 20px;
+      height: 20px;
+    }
+
     .buttons button {
       display: flex;
       justify-content: center;
@@ -99,8 +111,32 @@
 
   <div class="controls">
     <div class="control">
+      <div class="buttons preset-buttons">
+        <button class="active" type="button" data-preset="metronome" aria-label="Metronome preset">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M6 20 H18 L15 5 H9 Z" fill="none" stroke="currentColor" stroke-width="2"></path>
+            <path d="M12 8 L14 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          </svg>
+        </button>
+        <button type="button" data-preset="kick" aria-label="Bass drum preset">
+          <svg class="icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <circle cx="12" cy="12" r="2" fill="currentColor"></circle>
+          </svg>
+        </button>
+        <button type="button" data-preset="hihat" aria-label="Hi-hat preset">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path d="M6 9 H18 L16 11 H8 Z" fill="none" stroke="currentColor" stroke-width="2"></path>
+            <path d="M8 13 H16 L14 15 H10 Z" fill="none" stroke="currentColor" stroke-width="2"></path>
+            <path d="M12 15 V19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="control">
       <div class="buttons">
-        <button class="active" type="button" data-type="sine" aria-label="Sine">
+        <button type="button" data-type="sine" aria-label="Sine">
           <svg class="wave" viewBox="0 0 36 18">
             <path d="M1 9 C5 1, 10 1, 14 9 S23 17, 27 9 S32 1, 35 9" fill="none" stroke="currentColor" stroke-width="2"></path>
           </svg>
@@ -115,7 +151,7 @@
             <path d="M1 15 L12 3 V15 L24 3 V15 L35 3" fill="none" stroke="currentColor" stroke-width="2"></path>
           </svg>
         </button>
-        <button type="button" data-type="triangle" aria-label="Triangle">
+        <button class="active" type="button" data-type="triangle" aria-label="Triangle">
           <svg class="wave" viewBox="0 0 36 18">
             <path d="M1 14 L9 4 L18 14 L27 4 L35 14" fill="none" stroke="currentColor" stroke-width="2"></path>
           </svg>
@@ -126,31 +162,31 @@
     <div class="control">
       <label for="tempo">Tempo</label>
       <span class="unit">bpm</span>
-      <input id="tempo" type="number" value="120" min="1">
+      <input id="tempo" type="number" value="100" min="1">
     </div>
 
     <div class="control">
       <label for="chance">Skip chance</label>
       <span class="unit">%</span>
-      <input id="chance" type="number" value="50" min="0" max="100">
+      <input id="chance" type="number" value="0" min="0" max="100">
     </div>
 
     <div class="control">
       <label for="length">Click length</label>
       <span class="unit">ms</span>
-      <input id="length" type="number" value="33" min="1">
+      <input id="length" type="number" value="20" min="1">
     </div>
 
     <div class="control">
       <label for="pitch">Pitch</label>
       <span class="unit">Hz</span>
-      <input id="pitch" type="number" value="523.25" min="1" step="0.01">
+      <input id="pitch" type="number" value="1100" min="1" step="0.01">
     </div>
 
     <div class="control">
       <label for="volume">Volume</label>
       <span class="unit">%</span>
-      <input id="volume" type="number" value="50" min="0" max="100">
+      <input id="volume" type="number" value="35" min="0" max="100">
     </div>
   </div>
 
@@ -164,35 +200,123 @@
     const volumeInput = document.getElementById('volume');
     const toggleButton = document.getElementById('toggle');
     const oscillatorButtons = document.querySelectorAll('[data-type]');
+    const presetButtons = document.querySelectorAll('[data-preset]');
+
+    const PRESETS = {
+      metronome: { tempo: 100, chance: 0, length: 20, pitch: 1100, volume: 35, type: 'triangle', mode: 'tone' },
+      kick: { tempo: 96, chance: 0, length: 180, pitch: 105, volume: 82, type: 'sine', mode: 'kick' },
+      hihat: { tempo: 108, chance: 0, length: 300, pitch: 1700, volume: 30, type: 'square', mode: 'hihat' }
+    };
 
     let audioContext;
+    let noiseBuffer;
     let timer;
     let running = false;
     let nextClickTime = 0;
-    let oscillatorType = 'sine';
+    let oscillatorType = 'triangle';
+    let soundMode = 'tone';
 
-    function click(time) {
-      if (Math.random() < Number(chanceInput.value || 50) / 100) {
+    function getNoiseBuffer() {
+      if (!noiseBuffer) {
+        const frameCount = Math.max(1, Math.floor(audioContext.sampleRate * 0.25));
+        noiseBuffer = audioContext.createBuffer(1, frameCount, audioContext.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < frameCount; i += 1) {
+          data[i] = (Math.random() * 2) - 1;
+        }
+      }
+      return noiseBuffer;
+    }
+
+    function setWaveformButtonActive(type) {
+      oscillatorButtons.forEach(function (button) {
+        button.classList.toggle('active', button.dataset.type === type);
+      });
+    }
+
+    function setPresetButtonActive(presetName) {
+      presetButtons.forEach(function (button) {
+        button.classList.toggle('active', button.dataset.preset === presetName);
+      });
+    }
+
+    function applyPreset(presetName) {
+      const preset = PRESETS[presetName];
+      if (!preset) {
         return;
       }
 
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      const clickLength = Number(lengthInput.value || 10) / 1000;
+      tempoInput.value = String(preset.tempo);
+      chanceInput.value = String(preset.chance);
+      lengthInput.value = String(preset.length);
+      pitchInput.value = String(preset.pitch);
+      volumeInput.value = String(preset.volume);
+      oscillatorType = preset.type;
+      soundMode = preset.mode;
+      setWaveformButtonActive(preset.type);
+      setPresetButtonActive(presetName);
+    }
 
-      oscillator.type = oscillatorType;
-      oscillator.frequency.value = Number(pitchInput.value || 900);
-      gain.gain.value = Number(volumeInput.value || 50) / 100;
+    function click(time) {
+      if (Math.random() < Number(chanceInput.value || 0) / 100) {
+        return;
+      }
 
-      oscillator.connect(gain);
-      gain.connect(audioContext.destination);
+      const clickLength = Number(lengthInput.value || 20) / 1000;
 
-      oscillator.start(time);
-      oscillator.stop(time + clickLength);
+      if (soundMode === 'kick') {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = oscillatorType;
+        const kickVolume = Number(volumeInput.value || 82) / 100;
+        const kickStartPitch = Number(pitchInput.value || 105);
+        oscillator.frequency.setValueAtTime(kickStartPitch, time);
+        oscillator.frequency.exponentialRampToValueAtTime(Math.max(28, kickStartPitch * 0.26), time + clickLength);
+        gain.gain.setValueAtTime(kickVolume, time);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + clickLength);
+
+        const bodyOscillator = audioContext.createOscillator();
+        const bodyGain = audioContext.createGain();
+        bodyOscillator.type = 'sine';
+        bodyOscillator.frequency.setValueAtTime(Math.max(38, kickStartPitch * 0.55), time);
+        bodyGain.gain.setValueAtTime(kickVolume * 0.45, time);
+        bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + clickLength * 1.25);
+        bodyOscillator.connect(bodyGain);
+        bodyGain.connect(audioContext.destination);
+        bodyOscillator.start(time);
+        bodyOscillator.stop(time + clickLength * 1.25);
+      } else if (soundMode === 'hihat') {
+        const noise = audioContext.createBufferSource();
+        const filter = audioContext.createBiquadFilter();
+        const gain = audioContext.createGain();
+        const hatVolume = Number(volumeInput.value || 30) / 100;
+        const hatPitch = Number(pitchInput.value || 1700);
+        noise.buffer = getNoiseBuffer();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(Math.max(2500, hatPitch * 1.7), time);
+        filter.Q.setValueAtTime(0.8, time);
+        gain.gain.setValueAtTime(hatVolume, time);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + clickLength);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioContext.destination);
+        noise.start(time);
+        noise.stop(time + clickLength);
+      } else {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = oscillatorType;
+        oscillator.frequency.value = Number(pitchInput.value || 1100);
+        gain.gain.value = Number(volumeInput.value || 35) / 100;
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(time);
+        oscillator.stop(time + clickLength);
+      }
     }
 
     function scheduler() {
-      const secondsPerBeat = 60 / Number(tempoInput.value || 120);
+      const secondsPerBeat = 60 / Number(tempoInput.value || 100);
 
       while (nextClickTime < audioContext.currentTime + 0.1) {
         click(nextClickTime);
@@ -234,12 +358,20 @@
     oscillatorButtons.forEach(function (button) {
       button.addEventListener('click', function () {
         oscillatorType = button.dataset.type;
+        soundMode = 'tone';
 
         oscillatorButtons.forEach(function (otherButton) {
           otherButton.classList.remove('active');
         });
 
         button.classList.add('active');
+        setPresetButtonActive('');
+      });
+    });
+
+    presetButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        applyPreset(button.dataset.preset);
       });
     });
 
