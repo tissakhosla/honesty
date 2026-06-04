@@ -13,27 +13,54 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      font-family: sans-serif;
+      font-family: monospace;
       min-height: 100svh;
       margin: 0 auto;
-      padding: 16px;
+      padding: 1.5rem 1rem 4rem;
       width: 100%;
       max-width: 480px;
+      background: #1a1a1a;
+      color: #eeeeee;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    body.light {
+      background: #fff;
+      color: rgb(0, 120, 140);
+    }
+
+    h1 {
+      text-align: center;
+      width: 100%;
+      margin-top: 0;
     }
 
     label,
     input,
     button {
       font-size: 16px;
+      font-family: monospace;
     }
 
     input {
       width: 80px;
+      background: #2a2a2a;
+      border: 1px solid #444;
+      color: #eee;
+      border-radius: 6px;
+      padding: 0.4em 0.6em;
+      -moz-appearance: textfield;
     }
 
-    h1 {
-      text-align: center;
-      width: 100%;
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+    }
+
+    body.light input {
+      background: #f0f0f0;
+      border-color: #bbb;
+      color: rgb(0, 120, 140);
     }
 
     .controls {
@@ -56,10 +83,19 @@
 
     .unit {
       margin-left: auto;
-      padding: 2px 4px;
-      border: 1px solid #ddd;
-      background: #f5f5f5;
+      padding: 2px 6px;
+      border: 1px solid #444;
+      background: #2a2a2a;
       font-family: monospace;
+      color: #eee;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    body.light .unit {
+      border-color: #bbb;
+      background: #e8e8e8;
+      color: rgb(0, 120, 140);
     }
 
     .buttons {
@@ -86,16 +122,42 @@
       align-items: center;
       flex: 1;
       min-width: 0;
-      padding-left: 4px;
-      padding-right: 4px;
+      padding: 6px 4px;
+      background: #2a2a2a;
+      border: 1px solid #444;
+      color: #eee;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    body.light .buttons button {
+      background: #e8e8e8;
+      border-color: #bbb;
+      color: rgb(0, 120, 140);
+    }
+
+    .buttons button:hover {
+      background: #3a3a3a;
+      border-color: #666;
+    }
+
+    body.light .buttons button:hover {
+      background: #d8d8d8;
+    }
+
+    .buttons button:active {
+      background: #444;
     }
 
     .buttons button.active {
-      background: #ddd;
+      border-color: #aaa;
+      background: #3d3d3d;
     }
 
-    button {
-      padding: 6px 12px;
+    body.light .buttons button.active {
+      border-color: rgb(0, 120, 140);
+      background: #d0e8ec;
     }
 
     .wave {
@@ -104,10 +166,77 @@
       max-width: 36px;
       height: 18px;
     }
+
+    #toggle {
+      width: 100%;
+      background: #2a2a2a;
+      border: 1px solid #444;
+      color: #eee;
+      border-radius: 6px;
+      cursor: pointer;
+      padding: 0.7em;
+      transition: background 0.1s;
+    }
+
+    body.light #toggle {
+      background: #e8e8e8;
+      border-color: #bbb;
+      color: rgb(0, 120, 140);
+    }
+
+    #toggle:hover {
+      background: #3a3a3a;
+      border-color: #666;
+    }
+
+    body.light #toggle:hover {
+      background: #d8d8d8;
+    }
+
+    #toggle:active {
+      background: #444;
+    }
+
+    #theme-btn {
+      position: fixed;
+      bottom: clamp(12px, 3vw, 24px);
+      right: clamp(12px, 3vw, 24px);
+      background: none;
+      border: 2px solid currentColor;
+      color: inherit;
+      font-family: monospace;
+      font-size: clamp(0.75rem, 2vw, 1.1rem);
+      padding: 0.4em 0.9em;
+      border-radius: 999px;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+
+    #theme-btn:hover {
+      opacity: 1;
+    }
+
+    #viz {
+      width: 100%;
+      height: 100px;
+      border: 1px solid #444;
+      border-radius: 6px;
+      background: #2a2a2a;
+      display: block;
+      margin-bottom: 16px;
+    }
+
+    body.light #viz {
+      border-color: #bbb;
+      background: #f0f0f0;
+    }
   </style>
 </head>
 <body>
   <h1>Honesty Metronome II</h1>
+
+  <canvas id="viz"></canvas>
 
   <div class="controls">
     <div class="control">
@@ -192,6 +321,8 @@
 
   <button id="toggle">Start</button>
 
+  <button id="theme-btn" type="button">light</button>
+
   <script>
     const tempoInput = document.getElementById('tempo');
     const chanceInput = document.getElementById('chance');
@@ -201,6 +332,9 @@
     const toggleButton = document.getElementById('toggle');
     const oscillatorButtons = document.querySelectorAll('[data-type]');
     const presetButtons = document.querySelectorAll('[data-preset]');
+    const themeBtn = document.getElementById('theme-btn');
+    const vizCanvas = document.getElementById('viz');
+    const vizCtx = vizCanvas.getContext('2d');
 
     const PRESETS = {
       metronome: { tempo: 100, chance: 0, length: 20, pitch: 1100, volume: 35, type: 'triangle', mode: 'tone' },
@@ -209,12 +343,70 @@
     };
 
     let audioContext;
+    let analyser;
     let noiseBuffer;
     let timer;
     let running = false;
     let nextClickTime = 0;
     let oscillatorType = 'triangle';
     let soundMode = 'tone';
+
+    function resizeViz() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = vizCanvas.getBoundingClientRect();
+      vizCanvas.width = Math.round(rect.width * dpr);
+      vizCanvas.height = Math.round(rect.height * dpr);
+      vizCtx.scale(dpr, dpr);
+    }
+
+    function drawViz() {
+      requestAnimationFrame(drawViz);
+      const dpr = window.devicePixelRatio || 1;
+      const w = vizCanvas.width / dpr;
+      const h = vizCanvas.height / dpr;
+      const isLight = document.body.classList.contains('light');
+
+      vizCtx.clearRect(0, 0, w, h);
+
+      const lineColor = isLight ? 'rgb(0,120,140)' : '#eeeeee';
+
+      if (!analyser) {
+        vizCtx.beginPath();
+        vizCtx.strokeStyle = lineColor;
+        vizCtx.lineWidth = 1.5;
+        vizCtx.globalAlpha = 0.3;
+        vizCtx.moveTo(0, h / 2);
+        vizCtx.lineTo(w, h / 2);
+        vizCtx.stroke();
+        vizCtx.globalAlpha = 1;
+        return;
+      }
+
+      const bufferLength = analyser.frequencyBinCount;
+      const data = new Uint8Array(bufferLength);
+      analyser.getByteTimeDomainData(data);
+
+      vizCtx.beginPath();
+      vizCtx.strokeStyle = lineColor;
+      vizCtx.lineWidth = 1.5;
+
+      const sliceW = w / bufferLength;
+      let x = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        const y = (data[i] / 128) * (h / 2);
+        if (i === 0) {
+          vizCtx.moveTo(x, y);
+        } else {
+          vizCtx.lineTo(x, y);
+        }
+        x += sliceW;
+      }
+      vizCtx.stroke();
+    }
+
+    resizeViz();
+    window.addEventListener('resize', resizeViz);
+    drawViz();
 
     function getNoiseBuffer() {
       if (!noiseBuffer) {
@@ -246,8 +438,6 @@
         return;
       }
 
-      tempoInput.value = String(preset.tempo);
-      chanceInput.value = String(preset.chance);
       lengthInput.value = String(preset.length);
       pitchInput.value = String(preset.pitch);
       volumeInput.value = String(preset.volume);
@@ -282,9 +472,14 @@
         bodyGain.gain.setValueAtTime(kickVolume * 0.45, time);
         bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + clickLength * 1.25);
         bodyOscillator.connect(bodyGain);
-        bodyGain.connect(audioContext.destination);
+        bodyGain.connect(analyser);
         bodyOscillator.start(time);
         bodyOscillator.stop(time + clickLength * 1.25);
+
+        oscillator.connect(gain);
+        gain.connect(analyser);
+        oscillator.start(time);
+        oscillator.stop(time + clickLength);
       } else if (soundMode === 'hihat') {
         const noise = audioContext.createBufferSource();
         const filter = audioContext.createBiquadFilter();
@@ -299,7 +494,7 @@
         gain.gain.exponentialRampToValueAtTime(0.0001, time + clickLength);
         noise.connect(filter);
         filter.connect(gain);
-        gain.connect(audioContext.destination);
+        gain.connect(analyser);
         noise.start(time);
         noise.stop(time + clickLength);
       } else {
@@ -309,7 +504,7 @@
         oscillator.frequency.value = Number(pitchInput.value || 1100);
         gain.gain.value = Number(volumeInput.value || 35) / 100;
         oscillator.connect(gain);
-        gain.connect(audioContext.destination);
+        gain.connect(analyser);
         oscillator.start(time);
         oscillator.stop(time + clickLength);
       }
@@ -325,7 +520,12 @@
     }
 
     function start() {
-      audioContext = audioContext || new AudioContext();
+      if (!audioContext) {
+        audioContext = new AudioContext();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.connect(audioContext.destination);
+      }
       nextClickTime = audioContext.currentTime;
       running = true;
       toggleButton.textContent = 'Stop';
@@ -375,6 +575,16 @@
       });
     });
 
+    themeBtn.addEventListener('click', function () {
+      const light = document.body.classList.toggle('light');
+      themeBtn.textContent = light ? 'dark' : 'light';
+      localStorage.setItem('theme', light ? 'light' : 'dark');
+    });
+
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.classList.add('light');
+      themeBtn.textContent = 'dark';
+    }
   </script>
 </body>
 </html>
