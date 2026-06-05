@@ -1,0 +1,14 @@
+│ Honesty Metronome II — Ideas                                                                                                                                                                   │
+│                                                                                                                                                                                                │
+│ Brainstorm for the user to pick from. No implementation planned yet.                                                                                                                           │
+│                                                                                                                                                                                                │
+│ Ideas                                                                                                                                                                                          │
+│                                                                                                                                                                                                │
+│ 1. Tap tempo — tap a button (or spacebar) repeatedly and it averages the intervals to set the BPM. Most-requested metronome feature. ~20 lines of JS.                                          │
+│ 2. Spacebar start/stop — keyboard shortcut to toggle. Zero friction for a tool you use while playing.                                                                                          │
+│ 3. Beat flash on the viz — canvas briefly brightens or a vertical line sweeps on each click. Gives a visual pulse without adding any new UI elements.                                          │
+│ 4. Subdivisions — a second lighter click at ½ or ⅓ the beat interval (8th notes, triplets). A row of buttons: off / ♩ / ♪ / ♪♪♪. Adds a second oscillator at lower volume on the subdivisions. │
+│ 5. Swing — a % slider/input that delays every other subdivision (0% = straight, 67% = jazz swing). Classic groove control.                                                                     │
+│ 6. Settings persistence — save all current inputs to localStorage on every change so a page refresh restores your session.                                                                     │
+│ 7. Tempo nudge buttons — small −5 / +5 (or −1 / +1) buttons flanking the tempo input for quick adjustment without typing.                                                                      │
+│ 8. Accent beat 1 — configurable accent on the downbeat: a louder/higher click every N beats (where N = time signature numerator). E.g., 4/4 accents every 4th click.
