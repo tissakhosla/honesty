@@ -102,10 +102,18 @@ document.querySelectorAll('[data-type]').forEach(btn => {
   });
 });
 
+const SUB_PATTERNS = {
+  '1':       [1],
+  '2':       [1/2, 1/2],
+  'shuffle': [2/3, 1/3],
+  '3':       [1/3, 1/3, 1/3],
+  '4':       [1/4, 1/4, 1/4, 1/4],
+};
+
 document.querySelectorAll('[data-sub]').forEach(btn => {
   btn.addEventListener('click', () => {
-    subdivision = Number(btn.dataset.sub);
-    if (running) subdivisionCount = 0;
+    subSteps = SUB_PATTERNS[btn.dataset.sub] || [1];
+    subStepIndex = 0;
     setActive('[data-sub]', b => b === btn);
   });
 });

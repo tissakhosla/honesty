@@ -1,7 +1,9 @@
 // Shared state — set by app.js, read here
 let oscillatorType = 'triangle';
 let soundMode = 'tone';
-let subdivision = 1;
+// Each entry is a fraction of one beat; the pattern cycles per beat
+let subSteps = [1];
+let subStepIndex = 0;
 
 // Persistent audio graph — all nodes created once in initAudio()
 // Each mode has a beat voice (downbeat) and a sub voice (subdivision ticks)
@@ -22,7 +24,6 @@ let subNoiseFilter, subNoiseGain;                   // hihat — subdivision
 // Scheduler state
 let running = false;
 let nextClickTime = 0;
-let subdivisionCount = 0;
 let beatSkipped = false;
 let schedulerTimer;
 
@@ -164,20 +165,19 @@ function click(time, isDownbeat) {
 }
 
 function scheduler() {
-  const tempo = Number(document.getElementById('tempo').value || 100);
-  const secondsPerSub = 60 / tempo / subdivision;
+  const secondsPerBeat = 60 / (Number(document.getElementById('tempo').value) || 100);
 
   while (nextClickTime < audioContext.currentTime + 0.1) {
-    click(nextClickTime, subdivisionCount % subdivision === 0);
-    nextClickTime += secondsPerSub;
-    subdivisionCount++;
+    click(nextClickTime, subStepIndex === 0);
+    nextClickTime += secondsPerBeat * subSteps[subStepIndex];
+    subStepIndex = (subStepIndex + 1) % subSteps.length;
   }
 }
 
 function start() {
   if (!audioContext) initAudio();
   nextClickTime = audioContext.currentTime;
-  subdivisionCount = 0;
+  subStepIndex = 0;
   running = true;
   document.getElementById('toggle').textContent = 'Stop';
   scheduler();
