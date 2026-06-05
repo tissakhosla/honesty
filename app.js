@@ -17,8 +17,11 @@ function resizeViz() {
   vizCtx.scale(dpr, dpr);
 }
 
+let vizRafId = 0;
+let vizBuf = null;
+
 function drawViz() {
-  requestAnimationFrame(drawViz);
+  vizRafId = requestAnimationFrame(drawViz);
   const dpr = window.devicePixelRatio || 1;
   const w = vizCanvas.width / dpr;
   const h = vizCanvas.height / dpr;
@@ -38,14 +41,14 @@ function drawViz() {
     return;
   }
 
-  const data = new Uint8Array(analyser.frequencyBinCount);
-  analyser.getByteTimeDomainData(data);
+  if (!vizBuf) vizBuf = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(vizBuf);
 
   vizCtx.beginPath();
   vizCtx.strokeStyle = lineColor;
   vizCtx.lineWidth = 1.5;
-  const sliceW = w / data.length;
-  data.forEach((sample, i) => {
+  const sliceW = w / vizBuf.length;
+  vizBuf.forEach((sample, i) => {
     const y = (sample / 128) * (h / 2);
     i === 0 ? vizCtx.moveTo(0, y) : vizCtx.lineTo(i * sliceW, y);
   });
@@ -82,6 +85,10 @@ document.getElementById('toggle').addEventListener('click', () => {
   running ? stop() : start();
 });
 
+document.getElementById('tempo').addEventListener('input', () => {
+  if (running) nextClickTime = audioContext.currentTime;
+});
+
 document.querySelectorAll('[data-preset]').forEach(btn => {
   btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
 });
@@ -98,6 +105,7 @@ document.querySelectorAll('[data-type]').forEach(btn => {
 document.querySelectorAll('[data-sub]').forEach(btn => {
   btn.addEventListener('click', () => {
     subdivision = Number(btn.dataset.sub);
+    if (running) subdivisionCount = 0;
     setActive('[data-sub]', b => b === btn);
   });
 });

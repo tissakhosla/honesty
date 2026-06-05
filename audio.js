@@ -23,6 +23,7 @@ let subNoiseFilter, subNoiseGain;                   // hihat — subdivision
 let running = false;
 let nextClickTime = 0;
 let subdivisionCount = 0;
+let beatSkipped = false;
 let schedulerTimer;
 
 function makeOsc(type) {
@@ -102,19 +103,27 @@ function initAudio() {
   noiseSource.start();
 }
 
+function val(id, fallback) {
+  const v = document.getElementById(id).value;
+  return v !== '' ? Number(v) : fallback;
+}
+
 function rampGain(gainNode, vol, time, len) {
-  gainNode.gain.cancelScheduledValues(time);
-  gainNode.gain.setValueAtTime(vol, time);
-  gainNode.gain.exponentialRampToValueAtTime(0.0001, time + len);
+  const g = gainNode.gain;
+  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(time);
+  else g.cancelScheduledValues(time);
+  g.setValueAtTime(vol, time);
+  g.exponentialRampToValueAtTime(0.0001, time + len);
 }
 
 function click(time, isDownbeat) {
-  const chance = Number(document.getElementById('chance').value || 0) / 100;
-  if (Math.random() < chance) return;
+  const chance = val('chance', 0) / 100;
+  if (isDownbeat) beatSkipped = Math.random() < chance;
+  if (beatSkipped) return;
 
-  const len   = Number(document.getElementById('length').value  || 20)   / 1000;
-  const pitch = Number(document.getElementById('pitch').value   || 1100);
-  const vol   = Number(document.getElementById('volume').value  || 35)   / 100 * (isDownbeat ? 1 : 0.5);
+  const len   = val('length', 20) / 1000;
+  const pitch = val('pitch', 1100);
+  const vol   = val('volume', 35) / 100 * (isDownbeat ? 1 : 0.5);
 
   if (soundMode === 'tone') {
     const osc  = isDownbeat ? beatOsc  : subOsc;
